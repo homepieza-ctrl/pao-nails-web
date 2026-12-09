@@ -1,0 +1,301 @@
+name: Publicar app web del cliente (iPhone y Android)
+# Publica la app del cliente como página web instalable en GitHub Pages.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+env:
+  FIREBASE_API_KEY: "AIzaSyCaxB6CP2lM3CSd_rTzEuzASPCFj6LRQfE"
+  FIREBASE_AUTH_DOMAIN: "pao-nails.firebaseapp.com"
+  FIREBASE_PROJECT_ID: "pao-nails"
+  FIREBASE_APP_ID: "1:504664817479:web:bd079cc6e7c6a9ac989662"
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Armar la app web
+        run: |
+          set -e
+          mkdir -p work/www && cd work
+          cp ../bg.jpg ../icon.png ../fondo.jpg www/
+          cat > www/index.html <<'HTML_EOF'
+          <!DOCTYPE html>
+          <html lang="es"><head><meta charset="utf-8"><title>Pao Beauty Nails · Turnos</title>
+          <meta name="claude:search" content="App de turnos para Pao Beauty Nails, espacio de uñas. Las clientas reservan, cancelan y puntúan; la dueña confirma turnos, define horarios y servicios y ve las reseñas. Estilo rosa y negro, similar a una app de reservas de salón de belleza.">
+          <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+          <meta name="theme-color" content="#0a0006">
+          <link rel="icon" href="icon.png">
+          <script src="config.js"></script><script src="firebase-app-compat.js"></script><script src="firebase-auth-compat.js"></script><script src="firebase-firestore-compat.js"></script>
+          <style>
+          :root{--bg:#0a0006;--card:#1a0a14;--pk:#ff2d95;--pk2:#c2185b;--tx:#ffe9f4;--mut:#c9a3b8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+          html{scroll-padding-top:env(safe-area-inset-top,0px)}
+          *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+          body{margin:0;background:#0a0006;color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+          #app{max-width:480px;margin:0 auto;min-height:100vh}
+          .v{display:none}.v.on{display:block}
+          .hero{width:min(100%,calc((100vh - 165px - var(--top,0px))*.6117));width:min(100%,calc((100dvh - 165px - var(--top,0px))*.6117));aspect-ratio:756/1236;margin:0 auto;position:relative;overflow:hidden}.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5%;background:linear-gradient(transparent,#0a0006);pointer-events:none}
+          .hero .bg{display:block;width:100%}.bar{padding:2px 16px 0}
+          #bn{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);max-width:456px;margin:auto;background:#1a0a14;border:2px solid var(--pk);border-radius:16px;padding:14px;z-index:30;display:none;box-shadow:0 0 24px #ff2d95aa;text-align:center}#bn.on{display:block}
+          .own #home,.own #book,.own #mine,.own .top .gr{display:none!important}
+          .hs{position:absolute;border:0;background:transparent;border-radius:22px;cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s}
+          .hs:active{transform:translateY(3px) scale(.95);background:rgba(255,45,149,.22);box-shadow:inset 0 3px 10px #000a,0 0 18px #ff2d95aa;animation:vb .22s}
+          @keyframes vb{25%{transform:translate(-2px,3px) scale(.95)}50%{transform:translate(2px,3px) scale(.95)}75%{transform:translate(-1px,3px) scale(.95)}}
+          .soc{display:flex;justify-content:center;gap:20px;padding:10px 0 8px}
+          .soc a{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(160deg,#ff5fb0,#c2185b 60%,#7a0b3a);box-shadow:0 6px 0 #5a0829,0 10px 18px #000c,inset 0 2px 3px #ffffff66;transition:.12s}
+          .soc a:active{transform:translateY(5px);box-shadow:0 1px 0 #5a0829,0 3px 8px #000c,inset 0 2px 3px #ffffff44;animation:vb .22s}
+          .soc svg{width:28px;height:28px;fill:#fff}
+          .top{display:flex;align-items:center;gap:12px;padding:14px 16px;position:sticky;top:env(safe-area-inset-top,0px);background:#0a0006ee;z-index:5;border-bottom:1px solid #ff2d9533}
+          .top img{width:40px;height:40px;border-radius:50%}
+          .top h2{margin:0;font-size:18px;flex:1;color:#ff8cc6}
+          .pad{padding:16px}
+          .b3d{border:0;color:#fff;font-weight:700;font-size:16px;padding:14px 18px;border-radius:16px;background:linear-gradient(170deg,#ff5fb0,#d81b7a 55%,#8e0f4a);box-shadow:0 6px 0 #5a0829,0 10px 16px #000b,inset 0 2px 3px #ffffff66;cursor:pointer;transition:.12s;width:100%}
+          .b3d:active{transform:translateY(5px);box-shadow:0 1px 0 #5a0829,0 3px 6px #000b,inset 0 2px 3px #ffffff44;animation:vb .22s}
+          .b3d.sm{width:auto;font-size:13px;padding:9px 13px;box-shadow:0 4px 0 #5a0829,0 6px 10px #000b,inset 0 2px 3px #ffffff66}
+          .b3d.gr{background:linear-gradient(170deg,#5b5b66,#34343d 55%,#1c1c22);box-shadow:0 4px 0 #0b0b0e,0 6px 10px #000b,inset 0 2px 3px #ffffff33}
+          .b3d:disabled{opacity:.45}
+          h3{color:#ff8cc6;margin:18px 0 8px;font-size:15px}
+          .chips{display:flex;flex-wrap:wrap;gap:8px}
+          .chip{border:1px solid #ff2d9566;background:var(--card);color:var(--tx);padding:10px 12px;border-radius:12px;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #3a0620;transition:.1s}
+          .chip:active{transform:translateY(3px);box-shadow:none}
+          .chip.sel{background:linear-gradient(170deg,#ff5fb0,#c2185b);border-color:#fff8;box-shadow:0 3px 0 #5a0829,0 0 12px #ff2d95aa}
+          .chip.x{opacity:.3;text-decoration:line-through;pointer-events:none}
+          input,select{width:100%;padding:13px;border-radius:12px;border:1px solid #ff2d9566;background:#12060d;color:var(--tx);font-size:16px;margin-bottom:10px}
+          .card{background:var(--card);border:1px solid #ff2d9544;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 5px 0 #2a0716,0 8px 14px #000a}
+          .card b{color:#ff8cc6}.mut{color:var(--mut);font-size:13px}
+          .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+          .tag{font-size:12px;padding:3px 9px;border-radius:20px;background:#ffb30033;color:#ffd166}.tag.ok{background:#1db95433;color:#6df0a0}
+          .dr{display:grid;grid-template-columns:78px 1fr 1fr 1fr;gap:6px;align-items:center;margin-bottom:6px;font-size:14px}
+          .dr input{margin:0;padding:8px;font-size:14px}
+          .dr input[type=checkbox]{width:22px;height:22px}
+          .empty{text-align:center;color:var(--mut);padding:30px 10px}
+          .modal{position:fixed;inset:0;background:#000d;display:none;place-items:center;z-index:20;padding:20px}.modal.on{display:grid}
+          .modal>div{background:var(--card);border:1px solid #ff2d95;border-radius:20px;padding:20px;max-width:380px;width:100%;text-align:center}
+          .big{display:block;margin:0 0 18px;padding:20px 16px;font-size:18px}
+          .bd{display:inline-block;min-width:24px;padding:2px 8px;border-radius:20px;background:#fff;color:#c2185b;font-size:14px;margin-left:6px}.bd:empty{display:none}
+          .mid{left:35.4%;top:83%;width:29.2%;height:14%;background:radial-gradient(#2a0a1c,#0d0208)!important;border:2px solid #ff4fa8!important;border-radius:24px;color:#fff;font-weight:700;font-size:clamp(11px,3.3vw,15px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 0 14px #ff2d95bb,inset 0 0 14px #ff2d9566}
+          .mid .s{font-size:clamp(26px,8vw,38px);line-height:1;filter:drop-shadow(0 0 6px #ffd166)}
+          .stars{display:flex;gap:6px;justify-content:center;margin:8px 0}.stars button{border:0;background:none;font-size:40px;cursor:pointer;color:#4a3340;text-shadow:0 4px 0 #1a0710;transition:.1s}.stars button.on{color:#ffd166;text-shadow:0 4px 0 #8a5a00,0 0 14px #ffd16688}.stars button:active{transform:translateY(4px)}
+          textarea{width:100%;min-height:90px;padding:13px;border-radius:12px;border:1px solid #ff2d9566;background:#12060d;color:var(--tx);font-size:16px;margin-bottom:10px;font-family:inherit}
+          .sv{display:flex;gap:6px;margin-bottom:6px}.sv input{margin:0}.sv button{width:46px}
+          .cb{position:absolute;border:2px solid #ff4fa8;border-radius:22px;color:#fff;font-weight:700;font-size:clamp(10px,3.1vw,15px);line-height:1.1;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;padding:4px;background:radial-gradient(circle at 50% 20%,#4a0f32,#14030c 75%);box-shadow:0 6px 0 #5a0829,0 10px 16px #000d,0 0 16px #ff2d95aa,inset 0 2px 3px #ffffff55,inset 0 0 12px #ff2d9566;transition:transform .1s,box-shadow .1s}
+          .cb .s{font-size:clamp(24px,7.5vw,36px);line-height:1;filter:drop-shadow(0 0 6px #ff8cc6)}
+          .cb:active{transform:translateY(5px);box-shadow:0 1px 0 #5a0829,0 3px 8px #000d,0 0 22px #ff2d95,inset 0 3px 8px #0009;animation:vb .22s}
+          .cb .bd{position:absolute;top:-9px;right:-6px;margin:0}
+          .cs{text-align:center;font-size:12px;margin:0 0 8px;min-height:14px}
+          body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#0005,#0005),url(fondo.jpg) center/cover no-repeat}
+          #home,#ohome{overflow:hidden}
+          .card{background:rgba(26,10,20,.88)}
+          .chips{gap:12px}
+          .chip{padding:15px 18px;font-size:18px;font-weight:800;border:2px solid #ff4fa8;border-radius:16px;background:rgba(14,2,10,.78);color:#fff;box-shadow:0 5px 0 #5a0829,0 0 14px #ff2d95bb,inset 0 0 10px #ff2d9555;text-shadow:0 0 6px #ff8cc6}
+          .chip:active{transform:translateY(4px);box-shadow:0 1px 0 #5a0829,0 0 18px #ff2d95}
+          .chip.sel{background:linear-gradient(170deg,#ff5fb0,#c2185b);border-color:#fff;box-shadow:0 5px 0 #5a0829,0 0 22px #ff6fb8}
+          .chip.x{opacity:.3}
+          #book h3{font-size:18px;font-weight:800;text-shadow:0 2px 8px #000}
+          #book input,#book select{font-size:18px;font-weight:700;border:2px solid #ff4fa8;box-shadow:0 0 12px #ff2d9577;background:rgba(14,2,10,.82)}
+          #tt{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);transform:translateX(-50%);background:#000d;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;z-index:40;display:none;border:1px solid #ff4fa8}#tt.on{display:block}
+          .hero::after{display:none}
+          .hero .bg{mix-blend-mode:lighten;-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 5%,#000 95%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 5%,#000 95%,transparent);mask-composite:intersect}
+          .av{margin:2px 14px 6px;padding:8px 12px;border:2px solid #ff4fa8;border-radius:14px;background:rgba(14,2,10,.7);box-shadow:0 0 12px #ff2d9577;color:#fff;font-weight:800;font-size:15px;line-height:1.25;text-align:center;max-height:70px;overflow:hidden;text-shadow:0 0 6px #ff8cc6}
+          .av:empty{display:none}
+          .av.ow{display:flex;gap:8px;align-items:center;padding:6px 8px;max-height:none;font-weight:400}
+          #avt{min-height:0;height:54px;margin:0;font-size:14px;padding:8px;resize:none}
+          </style></head><body><div id="app">
+          <section class="v on cl" id="home"><div class="hero"><img class="bg" src="bg.jpg" alt="Pao Beauty Nails - Turnos de Uñas">
+          <button class="cb" style="left:4.2%;top:82.4%;width:29.6%;height:15.2%" data-go="book"><span class="s">📅</span>Pedir turno</button>
+          <button class="cb" style="left:35.2%;top:82.4%;width:29.6%;height:15.2%" data-go="rate"><span class="s">⭐</span>Puntuar</button>
+          <button class="cb" style="left:66.3%;top:82.4%;width:29.6%;height:15.2%" data-go="cancel"><span class="s">❌</span>Cancelar turno</button></div>
+          <div class="av cl" id="avc"></div><div class="bar"><button class="b3d" id="loc">📍 Ubicación · Cómo llegar</button>
+          <div class="soc">
+          <a href="https://www.instagram.com/paoctes_nails?cnvx=MWNsdW1jY2huM3Zo" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm5.2-3.2a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z"/></svg></a>
+          <a href="https://wa.me/5493794888305" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.200zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8-.2-.1-.4-.1-.6.100l-.8 1c-.1.200-.3.200-.5.100a6.700 6.700 0 0 1-3.300-2.900c-.2-.4.200-.4.700-1.300.1-.2 0-.3 0-.5l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.100-.7.300-.2.300-.9.900-.9 2.200s1 2.600 1.100 2.800c.1.200 1.900 2.900 4.600 4 1.700.7 2.300.8 3.200.7.500-.1 1.500-.6 1.700-1.200.2-.6.200-1.100.1-1.200-.1-.1-.2-.2-.5-.3z"/></svg></a>
+          <a href="https://www.facebook.com/334135036919436/" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24"><path d="M13.500 22v-8.200h2.800l.5-3.300h-3.300V8.400c0-1 .4-1.700 1.800-1.700h1.600V3.800c-.3 0-1.300-.2-2.500-.2-2.500 0-4.200 1.500-4.200 4.300v2.600H7.400v3.300h2.800V22z"/></svg></a>
+          </div><p class="mut cs" id="cs"></p></div></section>
+          <section class="v cl" id="book"><div class="top"><img src="icon.png" alt=""><h2>Pedir turno</h2></div><div class="pad">
+          <h3>1. Elegí el día</h3><div class="chips" id="days"></div><h3>2. Elegí el horario</h3><div class="chips" id="times"></div>
+          <h3>3. Servicio</h3><select id="svc"></select><h3>4. Tus datos</h3><input id="nm" placeholder="Nombre y apellido" autocomplete="name"><input id="ph" placeholder="WhatsApp / Teléfono" inputmode="tel" autocomplete="tel">
+          <button class="b3d" id="send">Reservar turno</button><p class="mut" id="msg" style="text-align:center"></p></div></section>
+          <section class="v cl" id="cancel"><div class="top"><img src="icon.png" alt=""><h2>Cancelar turno</h2></div><div class="pad" id="clist"></div></section>
+          <section class="v cl" id="rate"><div class="top"><img src="icon.png" alt=""><h2>Puntuar</h2></div><div class="pad"><div class="card" style="text-align:center"><b>¿Cómo fue tu experiencia?</b><div class="stars" id="st"></div><input id="rn" placeholder="Tu nombre (opcional)" maxlength="40"><textarea id="rt" maxlength="300" placeholder="Dejá un breve comentario o reseña…"></textarea><button class="b3d" id="rs">Enviar reseña</button><p class="mut" id="rm"></p></div><div id="rl"></div></div></section>
+
+          <section class="v ow" id="ohome"><div class="hero"><img class="bg" src="bg.jpg" alt="Pao Beauty Nails">
+          <button class="cb" style="left:4.2%;top:82.4%;width:29.6%;height:15.2%" data-go="otur"><span class="s">📅</span>Mis turnos</button>
+          <button class="cb" style="left:35.2%;top:82.4%;width:29.6%;height:15.2%" data-go="open"><span class="s">✅</span>Confirmar o cancelar<span class="bd" id="bd"></span></button>
+          <button class="cb" style="left:66.3%;top:82.4%;width:29.6%;height:15.2%" data-go="orev"><span class="s">⭐</span>Reseñas</button></div>
+          <div class="av ow" id="avo"><textarea id="avt" maxlength="120" placeholder="Escribí un aviso para tus clientas (ej: Hoy atendemos hasta las 17 hs)"></textarea><button class="b3d sm" id="avs">Publicar</button></div><div class="bar" id="oh"><button class="b3d" data-go="oset">⚙️ Ajustes · días, horarios y servicios</button><p class="mut cs" id="cs2"></p></div></section>
+          <section class="v ow" id="otur"><div class="top"><img src="icon.png" alt=""><h2>Mis turnos</h2></div><div class="pad" id="tl"></div></section>
+          <section class="v ow" id="open"><div class="top"><img src="icon.png" alt=""><h2>Confirmar o cancelar</h2></div><div class="pad" id="pl"></div></section>
+          <section class="v ow" id="orev"><div class="top"><img src="icon.png" alt=""><h2>Reseñas</h2></div><div class="pad" id="vl"></div></section>
+          <section class="v ow" id="oset"><div class="top"><img src="icon.png" alt=""><h2>Ajustes</h2></div><div class="pad" id="sc"></div></section>
+          <section class="v ow" id="ologin"><div class="top"><img src="icon.png" alt=""><h2>Ingresar</h2></div><div class="pad" style="text-align:center"><img src="icon.png" width="110" height="110" style="border-radius:50%;box-shadow:0 0 30px #ff2d95aa;margin:6px 0 16px"><input id="le" type="email" placeholder="Email del negocio" autocomplete="username"><input id="lp" type="password" placeholder="Contraseña" autocomplete="current-password"><button class="b3d" id="li">Entrar</button><p class="mut" id="lm"></p></div></section>
+          </div><div id="bn"></div><div class="modal" id="im"><div><h3>Aviso</h3><p id="imt"></p><button class="b3d" id="ic">Cerrar</button></div></div>
+          <script>
+          const OWN=window.APP_MODE==='negocio';
+          document.querySelectorAll(OWN?'.cl':'.ow').forEach(e=>e.remove());
+          const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+          const vib=(p=18)=>{try{const H=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Haptics;if(H){if(Array.isArray(p))H.vibrate({duration:300});else H.impact({style:'LIGHT'});return}}catch(e){}try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+          const cs=t=>{const x=$('#cs')||$('#cs2');if(x)x.textContent=t};
+          document.addEventListener('pointerdown',e=>{if(e.target.closest('.b3d,.cb,.hs,.soc a,.chip,.stars button'))vib()});
+          const DN=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'],MAPS='https://maps.app.goo.gl/xuWgRPSYMky5148B6';
+          const D0=()=>({o:1,a:'09:00',c:'18:00'});
+          let cfg={dur:60,svc:['Esmaltado semipermanente','Uñas esculpidas','Capping / Baño de gel','Retoque / Relleno','Retiro de material','Nail art / Diseño'],d:{0:{...D0(),o:0},1:D0(),2:D0(),3:D0(),4:D0(),5:D0(),6:{...D0(),o:0}}};
+          let slots={},db=null,usr=null,isOwner=false,selD=null,selT=null,bookings=[],revs=[],stars=0,lastSeen=0,view='';
+          const alerted=new Set();try{lastSeen=+localStorage.getItem('lsn')||0}catch(e){}
+          const ls=()=>{try{return JSON.parse(localStorage.getItem('mt')||'[]')}catch(e){return[]}},lsSet=a=>{try{localStorage.setItem('mt',JSON.stringify(a))}catch(e){}};
+          const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+          const fmt=s=>{const[y,m,d]=s.split('-').map(Number);return DN[new Date(y,m-1,d).getDay()].slice(0,3)+' '+d+'/'+m};
+          const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+          const el=(h,c)=>{const d=document.createElement('div');d.className=c||'card';d.innerHTML=h;return d};
+          const btn=(p,t,f,c)=>{const b=document.createElement('button');b.className='b3d sm'+(c?' '+c:'');b.textContent=t;b.onclick=f;p.appendChild(b)};
+          const dlg=t=>{$('#imt').textContent=t;$('#im').classList.add('on')};$('#ic').onclick=()=>$('#im').classList.remove('on');
+          const draw={home(){},book(){drawDays();$('#svc').innerHTML=cfg.svc.map(s=>'<option>'+esc(s)+'</option>').join('')},cancel:()=>drawCancel(),rate:()=>drawRate(),ohome(){},otur:()=>drawTur(),open:()=>drawPen(),orev:()=>drawRevO(),oset:()=>drawSet()};
+          function show(v){view=v;$$('.v').forEach(x=>x.classList.toggle('on',x.id===v));scrollTo(0,0);draw[v]&&draw[v]()}
+          document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)show(g.dataset.go)});
+          function redraw(){if(['book','cancel','rate','otur','open','orev'].includes(view)&&!(view==='book'&&0))view==='book'?drawTimes():draw[view]()}
+          const stars5=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+          // ---- cliente
+          if(!OWN){$('#loc').onclick=()=>{const a=document.createElement('a');a.href=MAPS;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}}
+          function times(ds){const[y,m,d]=ds.split('-').map(Number),c=cfg.d[new Date(y,m-1,d).getDay()];if(!c||!c.o)return[];const tm=t=>{const[h,i]=t.split(':').map(Number);return h*60+i},out=[];for(let t=tm(c.a);t+cfg.dur<=tm(c.c);t+=cfg.dur)out.push(String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));if(ds===iso(new Date())){const n=new Date(),nm=n.getHours()*60+n.getMinutes();return out.filter(t=>tm(t)>nm)}return out}
+          function drawDays(){const w=$('#days');w.innerHTML='';let n=0;for(let i=0;i<30&&n<14;i++){const dt=new Date();dt.setDate(dt.getDate()+i);const s=iso(dt);if(!times(s).length)continue;n++;const b=document.createElement('button');b.className='chip'+(s===selD?' sel':'');b.textContent=fmt(s);b.onclick=()=>{selD=s;selT=null;drawDays()};w.appendChild(b)}if(!n)w.innerHTML='<span class="mut">No hay días disponibles por ahora. Escribinos por WhatsApp.</span>';drawTimes()}
+          function drawTimes(){const w=$('#times');if(!selD){w.innerHTML='<span class="mut">Primero elegí un día</span>';return}w.innerHTML='';times(selD).forEach(t=>{const b=document.createElement('button');b.className='chip'+(slots[selD+'_'+t.replace(':','')]?' x':'')+(t===selT?' sel':'');b.textContent=t;b.onclick=()=>{selT=t;drawTimes()};w.appendChild(b)})}
+          if(!OWN)$('#send').onclick=async()=>{const m=$('#msg'),nm=$('#nm').value.trim(),ph=$('#ph').value.trim();
+           if(!selD||!selT||nm.length<2||ph.replace(/\D/g,'').length<6){m.textContent='Completá día, horario, nombre y teléfono.';return}
+           if(!db){m.textContent='Sin conexión con el calendario. Probá de nuevo en unos segundos.';return}
+           const id=selD+'_'+selT.replace(':','');$('#send').disabled=true;m.textContent='Reservando…';
+           try{if((await db.doc('slots/'+id).get()).exists){m.textContent='Ese horario se acaba de ocupar. Elegí otro.';$('#send').disabled=false;return}
+            const svc=$('#svc').value,u=await uid();await db.doc('slots/'+id).set({st:'pending',uid:u,t:Date.now()});await db.doc('bookings/'+id).set({date:selD,time:selT,name:nm,phone:ph,svc,st:'pending',uid:u,t:Date.now()});
+            const a=ls();a.push({id,date:selD,time:selT,svc});lsSet(a);m.textContent='';selD=selT=null;$('#nm').value=$('#ph').value='';show('cancel');vib([60,40,60]);dlg('¡Turno reservado! Queda pendiente hasta que Pao lo confirme. Acá abajo podés verlo o cancelarlo.')}
+           catch(e){m.textContent='No se pudo reservar ('+(e.code||'error')+'). Avisale a Pao.'}$('#send').disabled=false};
+          function drawCancel(){const w=$('#clist'),a=ls().filter(x=>x.date>=iso(new Date())).sort((x,y)=>x.id<y.id?-1:1);if(!a.length){w.innerHTML='<div class="empty">No tenés turnos reservados en este dispositivo.</div>';return}w.innerHTML='';
+           a.forEach(x=>{const s=slots[x.id],c=el('<b>'+fmt(x.date)+' · '+x.time+' hs</b><div class="mut">'+esc(x.svc)+'</div><div class="row"><span class="tag '+(s&&s.st==='confirmed'?'ok':'')+'">'+(!s?'Cancelado':s.st==='confirmed'?'Confirmado':'Pendiente de confirmar')+'</span></div>'),r=c.querySelector('.row');
+            btn(r,s?'Cancelar turno':'Quitar de la lista',async()=>{if(s&&db){try{await db.doc('slots/'+x.id).delete();await db.doc('bookings/'+x.id).delete()}catch(e){return}}lsSet(ls().filter(y=>y.id!==x.id));drawCancel()});w.appendChild(c)})}
+          function drawRate(){const st=$('#st');st.innerHTML='';for(let i=1;i<=5;i++){const b=document.createElement('button');b.textContent='★';b.className=i<=stars?'on':'';b.setAttribute('aria-label',i+' estrellas');b.onclick=()=>{stars=i;drawRate()};st.appendChild(b)}
+           $('#rl').innerHTML=revList(false)}
+          function revList(own){if(!revs.length)return'<div class="empty">Todavía no hay reseñas.</div>';const avg=revs.reduce((a,r)=>a+r.stars,0)/revs.length;return'<h3>'+avg.toFixed(1)+' ★ · '+revs.length+' reseña'+(revs.length>1?'s':'')+'</h3>'+revs.map(r=>'<div class="card" data-r="'+r.id+'"><b style="color:#ffd166">'+stars5(r.stars)+'</b> <span class="mut">'+esc(r.name||'Anónima')+'</span><div>'+esc(r.text||'')+'</div></div>').join('')}
+          if(!OWN)$('#rs').onclick=async()=>{const m=$('#rm');if(!stars){m.textContent='Elegí de 1 a 5 estrellas.';return}if(!db){m.textContent='Sin conexión. Probá de nuevo.';return}try{await db.doc('reviews/r'+Date.now()+Math.floor(Math.random()*999)).set({stars,name:$('#rn').value.trim().slice(0,40),text:$('#rt').value.trim().slice(0,300),uid:await uid(),t:Date.now()});stars=0;$('#rt').value=$('#rn').value='';m.textContent='¡Gracias por tu reseña! 💗';drawRate()}catch(e){m.textContent='No se pudo enviar.'}};
+          // ---- negocio
+          function bk(f){return bookings.filter(b=>b.date>=iso(new Date())&&f(b)).sort((x,y)=>x.id<y.id?-1:1)}
+          const delB=async b=>{await db.doc('slots/'+b.id).delete();await db.doc('bookings/'+b.id).delete()},okB=async b=>{await db.doc('slots/'+b.id).update({st:'confirmed'});await db.doc('bookings/'+b.id).update({st:'confirmed'})};
+          function card(b,r){const c=el('<b>'+fmt(b.date)+' · '+b.time+' hs</b> '+(b.t>lastSeen&&b.st!=='confirmed'?'<span class="tag" style="background:#ff2d95;color:#fff">NUEVO</span>':'')+'<div>'+esc(b.name)+'</div><div class="mut">'+esc(b.svc)+' · '+esc(b.phone)+'</div><div class="row"></div>'),w=c.querySelector('.row');r(w,b);return c}
+          const wa=(w,b)=>btn(w,'WhatsApp',()=>window.open('https://wa.me/'+b.phone.replace(/\D/g,''),'_blank'),'gr');
+          function drawTur(){const w=$('#tl'),a=bk(b=>b.st==='confirmed');w.innerHTML=a.length?'':'<div class="empty">No hay turnos confirmados.</div>';a.forEach(b=>w.appendChild(card(b,(r,b)=>{wa(r,b);btn(r,'Cancelar',()=>delB(b))})))}
+          function drawPen(){const w=$('#pl'),a=bk(b=>b.st!=='confirmed');w.innerHTML=a.length?'':'<div class="empty">No hay turnos para confirmar.</div>';a.forEach(b=>w.appendChild(card(b,(r,b)=>{btn(r,'✅ Confirmar',()=>okB(b));btn(r,'❌ Cancelar',()=>delB(b),'gr');wa(r,b)})))}
+          function drawRevO(){const w=$('#vl');w.innerHTML=revList(true);w.querySelectorAll('[data-r]').forEach(c=>{const r=document.createElement('div');r.className='row';btn(r,'Eliminar',async()=>{await db.doc('reviews/'+c.dataset.r).delete()},'gr');c.appendChild(r)})}
+          function drawSet(){const w=$('#sc');if(!isOwner){w.innerHTML='<div class="empty">Solo la dueña puede ajustar esto.</div>';return}
+           let h='<button class="b3d" id="nt" style="margin-bottom:6px">🔔 Activar avisos de nuevos turnos</button><h3>Días y horarios de atención</h3>';for(let i=1;i<=7;i++){const k=i%7,c=cfg.d[k];h+='<div class="dr"><span>'+DN[k].slice(0,3)+'</span><input type="checkbox" id="o'+k+'" '+(c.o?'checked':'')+'><input type="time" id="a'+k+'" value="'+c.a+'"><input type="time" id="c'+k+'" value="'+c.c+'"></div>'}
+           h+='<h3>Duración de cada turno</h3><select id="du">'+[30,45,60,90,120,180].map(m=>'<option value="'+m+'"'+(m===cfg.dur?' selected':'')+'>'+m+' min</option>').join('')+'</select><h3>Servicios que brindás</h3><div id="sl"></div><button class="b3d sm gr" id="sa" style="margin:4px 0 14px">+ Agregar servicio</button><button class="b3d" id="sv">Guardar cambios</button><p class="mut" id="sm" style="text-align:center"></p><button class="b3d sm gr" id="lo">Cerrar sesión</button>';w.innerHTML=h;
+           const sv=cfg.svc.slice(),sl=$('#sl'),dr=()=>{sl.innerHTML='';sv.forEach((s,i)=>{const r=el('<input value="'+esc(s)+'" maxlength="50"><button class="b3d sm gr">✕</button>','sv');r.firstChild.oninput=e=>sv[i]=e.target.value;r.lastChild.onclick=()=>{sv.splice(i,1);dr()};sl.appendChild(r)})};dr();
+           $('#sa').onclick=()=>{sv.push('');dr()};$('#nt').onclick=askNotif;$('#lo').onclick=()=>au.signOut();
+           $('#sv').onclick=async()=>{const d={};for(let k=0;k<7;k++)d[k]={o:$('#o'+k).checked?1:0,a:$('#a'+k).value||'09:00',c:$('#c'+k).value||'18:00'};const svc=sv.map(s=>s.trim()).filter(Boolean);try{await db.doc('config/schedule').set({dur:+$('#du').value,d,svc:svc.length?svc:cfg.svc});$('#sm').textContent='¡Guardado! Ya lo ven tus clientas.'}catch(e){$('#sm').textContent='No se pudo guardar.'}}}
+          function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(a.currentTime+.25)}catch(e){}}
+          function notify(){const p=bookings.filter(b=>b.st!=='confirmed');$('#bd').textContent=p.length||'';const nw=p.filter(b=>b.t>lastSeen&&!alerted.has(b.id));if(!nw.length)return;nw.forEach(b=>alerted.add(b.id));const b=nw[nw.length-1],bn=$('#bn');
+           bn.innerHTML='🔔 <b>Nuevo turno</b><br>'+esc(b.name)+' · '+fmt(b.date)+' '+b.time+' hs<br><div class="row" style="justify-content:center"></div>';const r=bn.lastChild;bn.classList.add('on');
+           const done=()=>{bn.classList.remove('on');lastSeen=Math.max(...bookings.map(x=>x.t||0));try{localStorage.setItem('lsn',lastSeen)}catch(e){}};
+           btn(r,'✅ Confirmar',async()=>{done();await okB(b)});btn(r,'❌ Cancelar',async()=>{done();await delB(b)},'gr');btn(r,'Ver',()=>{done();show('open')},'gr');
+           vib([250,120,250]);beep();try{const L=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;if(L)L.schedule({notifications:nw.slice(-5).map((x,i)=>({id:(Date.now()+i)%2147483647,channelId:'turnos',title:'Nuevo turno 💅',body:x.name+' · '+fmt(x.date)+' '+x.time+' hs'}))})}catch(e){}}
+          async function setupNotif(){try{const L=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;if(!L)return;await L.requestPermissions();await L.createChannel({id:'turnos',name:'Turnos nuevos',description:'Avisos de turnos pedidos',importance:5,visibility:1,vibration:true})}catch(e){}}
+          async function askNotif(){try{const L=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;if(L){const r=await L.requestPermissions();$('#nt').textContent=r.display==='granted'?'🔔 Avisos activados':'Avisos no permitidos';return}const r=await Notification.requestPermission();$('#nt').textContent=r==='granted'?'🔔 Avisos activados':'Avisos no permitidos'}catch(e){$('#nt').textContent='Este dispositivo no permite avisos'}}
+          const toast=t=>{let x=$('#tt');if(!x){x=document.createElement('div');x.id='tt';document.body.appendChild(x)}x.textContent=t;x.className='on';clearTimeout(x.k);x.k=setTimeout(()=>x.className='',1800)};
+          let lastBack=0;const CApp=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;
+          if(CApp)CApp.addListener('backButton',()=>{const home=OWN?'ohome':'home';if(view!==home&&view!=='ologin'){show(home);return}const n=Date.now();if(n-lastBack<2000){CApp.exitApp()}else{lastBack=n;toast('Tocá de nuevo para salir')}});
+          let chimed=false;
+          function chime(){try{const a=new(window.AudioContext||window.webkitAudioContext)();const go=()=>{if(chimed)return;chimed=true;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*.16;o.type='sine';o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.start(t);o.stop(t+.75)})};if(a.state==='running')go();else{a.resume().then(()=>{if(a.state==='running')go()}).catch(()=>{});document.addEventListener('pointerdown',()=>{a.resume().then(go).catch(()=>{})},{once:true})}}catch(e){}}
+          chime();
+          if(OWN){document.documentElement.style.setProperty('--top','84px');$('#avs').onclick=async()=>{if(!db||!isOwner)return;try{await db.doc('config/aviso').set({text:$('#avt').value.trim().slice(0,120),t:Date.now()});toast('Aviso publicado ✅')}catch(e){toast('No se pudo publicar')}}}
+          if(OWN){document.title='Pao Nails · Panel del negocio';show('ologin')}
+          let au=null,started=false,un=[];
+          const uid=async()=>{if(!au.currentUser)await au.signInAnonymously();return au.currentUser.uid};
+          let aviso='';
+          function drawAviso(){if(OWN){const t=$('#avt');if(t&&document.activeElement!==t)t.value=aviso}else{const a=$('#avc');if(a){a.textContent=aviso;document.documentElement.style.setProperty('--top',aviso?'84px':'0px')}}}
+          function stop(){un.forEach(f=>{try{f()}catch(e){}});un=[];started=false;bookings=[]}
+          function start(){if(started)return;started=true;const ne=e=>cs('⚠️ Sin conexión con la base de datos ('+(e&&e.code||'error')+'). Revisá las reglas en Firebase.');
+           un.push(db.doc('config/aviso').onSnapshot(s=>{aviso=s.exists?(s.data().text||''):'';drawAviso()},ne));
+           un.push(db.doc('config/schedule').onSnapshot(s=>{if(s.exists){const d=s.data();cfg={dur:d.dur||60,svc:d.svc&&d.svc.length?d.svc:cfg.svc,d:Object.assign({},cfg.d,d.d)};if(view==='book')draw.book()}},ne));
+           un.push(db.collection('slots').onSnapshot(q=>{cs('● Conectado');slots={};q.docs.forEach(d=>slots[d.id]=d.data());redraw()},ne));
+           un.push(db.collection('reviews').onSnapshot(q=>{revs=q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>b.t-a.t);redraw()},ne));
+           if(OWN)un.push(db.collection('bookings').onSnapshot(q=>{bookings=q.docs.map(d=>Object.assign({id:d.id},d.data()));redraw();notify()},ne))}
+          (()=>{try{firebase.initializeApp(window.FB);db=firebase.firestore();try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}au=firebase.auth();
+           if(OWN)$('#li').onclick=async()=>{$('#lm').textContent='';try{await au.signInWithEmailAndPassword($('#le').value.trim(),$('#lp').value)}catch(e){$('#lm').textContent='Email o contraseña incorrectos.'}};
+           au.onAuthStateChanged(u=>{
+            if(OWN){const ok=u&&!u.isAnonymous&&u.email&&u.email.toLowerCase()===String(window.FB_OWNER).toLowerCase();
+             if(ok){isOwner=true;start();if(!window._ns){window._ns=1;setupNotif()}show(view==='ologin'||!view?'ohome':view)}else{isOwner=false;stop();if(u){$('#lm').textContent='Esa cuenta no es la del negocio.';au.signOut()}show('ologin')}}
+            else{start();if(!u)au.signInAnonymously().catch(e=>cs('⚠️ No se pudo ingresar ('+(e.code||'error')+')'))}})
+          }catch(e){cs('⚠️ '+(e.message||e))}})();
+          </script></body></html>
+          HTML_EOF
+          cat > www/config.js <<EOF
+          window.APP_MODE='cliente';
+          window.FB={apiKey:'$FIREBASE_API_KEY',authDomain:'$FIREBASE_AUTH_DOMAIN',projectId:'$FIREBASE_PROJECT_ID',appId:'$FIREBASE_APP_ID'};
+          window.FB_OWNER='';
+          EOF
+          npm init -y >/dev/null
+          npm install firebase@10
+          for m in app auth firestore; do
+            f=$(find node_modules/firebase -name "firebase-$m-compat.js" | head -1)
+            test -n "$f" && cp "$f" www/
+          done
+          which convert >/dev/null || sudo apt-get install -y imagemagick
+          convert www/icon.png -resize 192x192 www/icon-192.png
+          convert www/icon.png -resize 512x512 www/icon-512.png
+          convert www/icon.png -resize 160x160 -background '#0a0006' -gravity center -extent 180x180 -flatten www/apple-touch-icon.png
+          cat > www/manifest.webmanifest <<'EOF'
+          {
+            "name": "Pao Nails - Turnos",
+            "short_name": "Pao Nails",
+            "description": "Reservá, consultá y cancelá tu turno en Pao Beauty Nails",
+            "start_url": "./",
+            "scope": "./",
+            "display": "standalone",
+            "orientation": "portrait",
+            "background_color": "#0a0006",
+            "theme_color": "#0a0006",
+            "icons": [
+              {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+              {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+            ]
+          }
+          EOF
+          cat > www/sw.js <<'EOF'
+          const C='pao-v1';
+          self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','bg.jpg','icon.png','fondo.jpg','manifest.webmanifest'])).catch(()=>{}))});
+          self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+          self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(C).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request)))});
+          EOF
+          python3 - <<'PY'
+          p='www/index.html'
+          h=open(p,encoding='utf-8').read()
+          tags='<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Pao Nails">'
+          reg="<script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>"
+          assert '</head>' in h and '</body>' in h
+          h=h.replace('</head>',tags+'</head>',1).replace('</body>',reg+'</body>',1)
+          open(p,'w',encoding='utf-8').write(h)
+          PY
+          touch www/.nojekyll
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: work/www
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
